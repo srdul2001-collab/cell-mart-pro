@@ -61,7 +61,7 @@ export default function CartPage() {
         <div className="my-5 border-t border-white/10" />
         <div className="flex justify-between text-sm font-bold text-white"><span>Subtotal</span><span className="text-cyan-200">{formatLkr(subtotal)}</span></div>
         <p className="mt-4 text-xs leading-6 text-slate-500">Final delivery charges and stock are confirmed by the secure checkout service. Your cart is saved on this device.</p>
-        <button type="button" disabled className="mt-6 w-full cursor-not-allowed rounded-full bg-slate-700 px-5 py-3.5 text-sm font-bold text-slate-300" title="Checkout will be enabled after account and address setup is completed">Checkout — coming next</button>
+        <Link href="/checkout" aria-disabled={items.length === 0} className={"mt-6 block w-full rounded-full px-5 py-3.5 text-center text-sm font-bold " + (items.length ? "bg-blue-500 text-white hover:bg-blue-400" : "pointer-events-none bg-slate-700 text-slate-300")}>Continue to checkout</Link>
         <Link href="/products" className="mt-4 flex items-center justify-center gap-2 text-xs font-semibold text-slate-400 hover:text-white"><ArrowLeft size={14} /> Continue shopping</Link>
       </aside>
     </div>
