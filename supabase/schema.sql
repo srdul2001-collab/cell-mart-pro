@@ -147,7 +147,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 begin
   if new.role is distinct from old.role
      and (select auth.uid()) is not null
@@ -156,7 +156,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create trigger protect_profile_role
   before update of role on public.profiles
