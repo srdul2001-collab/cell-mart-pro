@@ -140,8 +140,13 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Keep privileged authorization helpers in a non-exposed schema.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
 -- Admin status helper used by row-level security policies.
-create or replace function public.is_admin()
+create or replace function private.is_admin()
 returns boolean
 language sql
 stable
@@ -166,7 +171,7 @@ as $$
 begin
   if new.role is distinct from old.role
      and (select auth.uid()) is not null
-     and not public.is_admin() then
+     and not private.is_admin() then
     raise exception 'Only an admin can change profile roles';
   end if;
   return new;
@@ -182,8 +187,8 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 revoke execute on function public.prevent_customer_role_change() from public, anon, authenticated;
 
 -- Policies need to call is_admin(), but callers only receive a boolean.
-revoke execute on function public.is_admin() from public;
-grant execute on function public.is_admin() to anon, authenticated;
+revoke execute on function private.is_admin() from public;
+grant execute on function private.is_admin() to anon, authenticated;
 
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;
