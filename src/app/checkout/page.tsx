@@ -1,0 +1,4 @@
+import Link from "next/link";
+import CheckoutPage from "@/components/checkout-page";
+export const metadata={title:"Secure Checkout | Cell Mart Pro"};
+export default function CheckoutRoute(){return <main className="page-shell min-h-screen px-4 pb-16 sm:px-6"><div className="mx-auto max-w-6xl"><header className="flex min-h-20 items-center justify-between border-b border-white/10"><Link href="/" className="text-sm font-black text-white">CELL MART <span className="text-blue-400">PRO</span></Link><Link href="/cart" className="text-xs text-slate-300">Back to cart</Link></header><section className="py-10"><p className="text-[10px] font-bold uppercase tracking-[.24em] text-blue-300">Almost yours</p><h1 className="mt-3 text-3xl font-black text-white sm:text-4xl">Secure checkout</h1></section><CheckoutPage/></div></main>}
