@@ -55,7 +55,7 @@ export default function Home() {
 
           <div className="flex items-center gap-2"><CartLink /><Link href="/products" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-100 sm:px-5 sm:text-sm">
             Explore store <ArrowUpRight size={16} />
-          </a></div>
+          </Link></div>
           <a href="#categories" className="ml-2 rounded-lg border border-white/15 p-2 text-slate-200 md:hidden" aria-label="Browse categories">
             <Menu size={20} />
           </a>
@@ -76,10 +76,10 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/products" className="inline-flex items-center justify-center gap-3 rounded-full bg-blue-500 px-6 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-500/25 transition hover:-translate-y-0.5 hover:bg-blue-400">
                 Browse categories <ArrowRight size={17} />
-              </a>
+              </Link>
               <Link href="/products" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-blue-400/50 hover:bg-white/5">
                 Discover more <ChevronRight size={17} />
-              </a>
+              </Link>
             </div>
             <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium text-slate-400">
               <span className="flex items-center gap-2"><Check size={15} className="text-cyan-300" /> Carefully selected tech</span>
@@ -149,7 +149,7 @@ export default function Home() {
                   <div><p className="text-sm font-bold sm:text-base">{name}</p><p className="mt-1 text-[10px] text-slate-500 sm:text-xs">{detail}</p></div>
                   <ArrowUpRight className="shrink-0 text-slate-500 transition group-hover:text-cyan-300" size={17} />
                 </div>
-              </a>
+              </Link>
             ))}
           </div>
         </section>
