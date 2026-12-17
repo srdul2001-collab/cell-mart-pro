@@ -184,8 +184,9 @@ on public.product_images for select using (
 create policy "Admins manage product images"
 on public.product_images for all using (public.is_admin()) with check (public.is_admin());
 
-create policy "Inventory public read"
-on public.inventory for select using (true);
+-- Inventory quantities are private operational data.
+-- Do not add a public SELECT policy; expose only a derived availability flag
+-- through a reviewed server-side endpoint if the storefront needs it.
 create policy "Admins manage inventory"
 on public.inventory for all using (public.is_admin()) with check (public.is_admin());
 
