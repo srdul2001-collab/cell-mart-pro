@@ -122,8 +122,13 @@ create table public.promotions (
   is_active boolean not null default false
 );
 
+-- Keep privileged authorization helpers in a non-exposed schema.
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
 -- Create a customer profile automatically after signup.
-create or replace function public.handle_new_user()
+create or replace function private.handle_new_user()
 returns trigger
 language plpgsql
 security definer
@@ -138,12 +143,7 @@ $$;
 
 create trigger on_auth_user_created
   after insert on auth.users
-  for each row execute procedure public.handle_new_user();
-
--- Keep privileged authorization helpers in a non-exposed schema.
-create schema if not exists private;
-revoke all on schema private from public;
-grant usage on schema private to anon, authenticated;
+  for each row execute procedure private.handle_new_user();
 
 -- Admin status helper used by row-level security policies.
 create or replace function private.is_admin()
@@ -162,7 +162,7 @@ as $$
 $$;
 
 -- Prevent a signed-in customer from promoting their own profile.
-create or replace function public.prevent_customer_role_change()
+create or replace function private.prevent_customer_role_change()
 returns trigger
 language plpgsql
 security definer
@@ -180,11 +180,11 @@ $$;
 
 create trigger protect_profile_role
   before update of role on public.profiles
-  for each row execute procedure public.prevent_customer_role_change();
+  for each row execute procedure private.prevent_customer_role_change();
 
 -- Trigger functions are not client-callable RPCs.
-revoke execute on function public.handle_new_user() from public, anon, authenticated;
-revoke execute on function public.prevent_customer_role_change() from public, anon, authenticated;
+revoke execute on function private.handle_new_user() from public, anon, authenticated;
+revoke execute on function private.prevent_customer_role_change() from public, anon, authenticated;
 
 -- Policies need to call is_admin(), but callers only receive a boolean.
 revoke execute on function private.is_admin() from public;
