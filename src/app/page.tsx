@@ -53,7 +53,7 @@ export default function Home() {
             <a className="transition hover:text-white" href="#benefits">Why shop with us</a>
           </nav>
 
-          <div className="flex items-center gap-2"><CartLink /><a href="/products" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-100 sm:px-5 sm:text-sm">
+          <div className="flex items-center gap-2"><CartLink /><Link href="/products" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-100 sm:px-5 sm:text-sm">
             Explore store <ArrowUpRight size={16} />
           </a></div>
           <a href="#categories" className="ml-2 rounded-lg border border-white/15 p-2 text-slate-200 md:hidden" aria-label="Browse categories">
@@ -74,10 +74,10 @@ export default function Home() {
               Discover smartphones, smart devices and everyday tech essentials at Cell Mart Pro. Your next upgrade is just a few clicks away.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="/products" className="inline-flex items-center justify-center gap-3 rounded-full bg-blue-500 px-6 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-500/25 transition hover:-translate-y-0.5 hover:bg-blue-400">
+              <Link href="/products" className="inline-flex items-center justify-center gap-3 rounded-full bg-blue-500 px-6 py-3.5 text-sm font-bold text-white shadow-xl shadow-blue-500/25 transition hover:-translate-y-0.5 hover:bg-blue-400">
                 Browse categories <ArrowRight size={17} />
               </a>
-              <a href="/products" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-blue-400/50 hover:bg-white/5">
+              <Link href="/products" className="inline-flex items-center justify-center gap-2 rounded-full border border-white/15 px-6 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-blue-400/50 hover:bg-white/5">
                 Discover more <ChevronRight size={17} />
               </a>
             </div>
@@ -141,7 +141,7 @@ export default function Home() {
           </div>
           <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:gap-4 lg:grid-cols-4">
             {categories.map(({ name, detail, icon: Icon }) => (
-              <a href="/products" key={name} className="group rounded-2xl border border-white/10 bg-[#0c1525] p-3 transition duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-[#101f35] sm:rounded-3xl sm:p-5">
+              <Link href="/products" key={name} className="group rounded-2xl border border-white/10 bg-[#0c1525] p-3 transition duration-300 hover:-translate-y-1 hover:border-blue-400/40 hover:bg-[#101f35] sm:rounded-3xl sm:p-5">
                 <div className="flex aspect-[1.25/1] items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-blue-500/20 via-blue-500/5 to-cyan-300/10 sm:rounded-2xl">
                   <Icon className="text-blue-200 transition duration-300 group-hover:scale-110 group-hover:text-cyan-200" size={42} strokeWidth={1.35} />
                 </div>
