@@ -26,6 +26,11 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Summarize development dependency advisories
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e 'const report = require("./npm-audit.json"); for (const [name, issue] of Object.entries(report.vulnerabilities || {})) console.log(name + ": " + issue.severity + " (direct=" + issue.isDirect + ", range=" + issue.range + ", fix=" + JSON.stringify(issue.fixAvailable) + ")")'
+
       - name: Run ESLint
         run: npm run lint
 
