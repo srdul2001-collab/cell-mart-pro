@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import AddToCartButton from "@/components/add-to-cart-button";
 
 const formatLkr = (amount: number) =>
   new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 0 }).format(amount);
@@ -61,8 +62,8 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
               <div className="flex items-center gap-3 text-xs text-slate-300"><ShieldCheck size={18} className="text-cyan-300" /> Secure order processing</div>
               <div className="flex items-center gap-3 text-xs text-slate-300"><Truck size={18} className="text-cyan-300" /> Islandwide delivery across Sri Lanka</div>
             </div>
-            <p className="mt-5 text-xs leading-6 text-slate-500">To purchase this item, contact the store while the online cart and checkout experience is being completed.</p>
-            <Link href="/products" className="mt-7 inline-flex w-fit rounded-full bg-blue-500 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-blue-400">Continue shopping</Link>
+            <AddToCartButton product={{ id: product.id, slug: product.slug, name: product.name, price: Number(product.price_lkr), image: image?.image_url ?? null }} />
+            <Link href="/products" className="mt-4 inline-flex w-fit rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-slate-200 transition hover:border-blue-300/40 hover:bg-white/5">Continue shopping</Link>
           </section>
         </div>
       </div>
