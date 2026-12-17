@@ -205,12 +205,12 @@ alter table public.promotions enable row level security;
 create policy "Active categories are public"
 on public.categories for select using (true);
 create policy "Admins manage categories"
-on public.categories for all using (public.is_admin()) with check (public.is_admin());
+on public.categories for all using (private.is_admin()) with check (private.is_admin());
 
 create policy "Active products are public"
-on public.products for select using (is_active = true or public.is_admin());
+on public.products for select using (is_active = true or private.is_admin());
 create policy "Admins manage products"
-on public.products for all using (public.is_admin()) with check (public.is_admin());
+on public.products for all using (private.is_admin()) with check (private.is_admin());
 
 create policy "Product images are public"
 on public.product_images for select using (
@@ -218,37 +218,37 @@ on public.product_images for select using (
     select 1 from public.products p
     where p.id = product_id and p.is_active = true
   )
-  or public.is_admin()
+  or private.is_admin()
 );
 create policy "Admins manage product images"
-on public.product_images for all using (public.is_admin()) with check (public.is_admin());
+on public.product_images for all using (private.is_admin()) with check (private.is_admin());
 
 -- Inventory quantities are private operational data.
 create policy "Admins manage inventory"
-on public.inventory for all using (public.is_admin()) with check (public.is_admin());
+on public.inventory for all using (private.is_admin()) with check (private.is_admin());
 
 create policy "Users view own profile"
 on public.profiles for select
-using (id = (select auth.uid()) or public.is_admin());
+using (id = (select auth.uid()) or private.is_admin());
 create policy "Users update own profile"
 on public.profiles for update
 using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
 create policy "Admins manage profiles"
 on public.profiles for all
-using (public.is_admin()) with check (public.is_admin());
+using (private.is_admin()) with check (private.is_admin());
 
 create policy "Users manage own addresses"
 on public.addresses for all
-using (user_id = (select auth.uid()) or public.is_admin())
-with check (user_id = (select auth.uid()) or public.is_admin());
+using (user_id = (select auth.uid()) or private.is_admin())
+with check (user_id = (select auth.uid()) or private.is_admin());
 
 create policy "Users view own orders"
 on public.orders for select
-using (user_id = (select auth.uid()) or public.is_admin());
+using (user_id = (select auth.uid()) or private.is_admin());
 create policy "Admins update orders"
 on public.orders for update
-using (public.is_admin()) with check (public.is_admin());
+using (private.is_admin()) with check (private.is_admin());
 
 create policy "Users view own order items"
 on public.order_items for select
@@ -257,7 +257,7 @@ using (
     select 1 from public.orders o
     where o.id = order_id and o.user_id = (select auth.uid())
   )
-  or public.is_admin()
+  or private.is_admin()
 );
 
 create policy "Users view own payments"
@@ -267,18 +267,18 @@ using (
     select 1 from public.orders o
     where o.id = order_id and o.user_id = (select auth.uid())
   )
-  or public.is_admin()
+  or private.is_admin()
 );
 create policy "Admins manage payments"
 on public.payments for all
-using (public.is_admin()) with check (public.is_admin());
+using (private.is_admin()) with check (private.is_admin());
 
 create policy "Active promotions are public"
 on public.promotions for select
-using (is_active = true or public.is_admin());
+using (is_active = true or private.is_admin());
 create policy "Admins manage promotions"
 on public.promotions for all
-using (public.is_admin()) with check (public.is_admin());
+using (private.is_admin()) with check (private.is_admin());
 
 create index products_category_id_idx on public.products(category_id);
 create index products_active_featured_idx on public.products(is_active, is_featured);
