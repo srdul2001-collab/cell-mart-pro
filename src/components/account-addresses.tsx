@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -10,12 +10,13 @@ type AddressForm = { recipient_name:string; phone:string; line1:string; line2:st
 const empty:AddressForm = {recipient_name:"",phone:"",line1:"",line2:"",city:"",district:"",postal_code:""};
 
 export default function AccountAddresses() {
-  const router=useRouter(); const supabase=createClient();
+  const router=useRouter();
   const [userId,setUserId]=useState(""); const [rows,setRows]=useState<Address[]>([]);
   const [form,setForm]=useState<AddressForm>(empty); const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
+    const supabase=createClient();
     const auth=await supabase.auth.getUser();
     if(!auth.data.user){setUserId("");setLoading(false);return;}
     setUserId(auth.data.user.id);
@@ -23,17 +24,18 @@ export default function AccountAddresses() {
     if(result.error) setError("Could not load addresses. Please check the database setup and address permissions.");
     else setRows((result.data||[]) as Address[]);
     setLoading(false);
-  }
-  useEffect(()=>{void load();},[]);
+  },[]);
+  useEffect(()=>{void load();},[load]);
 
   async function add(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();setBusy(true);setError("");setNotice("");
+    const supabase=createClient();
     const result=await supabase.from("addresses").insert({user_id:userId,recipient_name:form.recipient_name.trim(),phone:form.phone.trim(),line1:form.line1.trim(),line2:form.line2.trim()||null,city:form.city.trim(),district:form.district.trim(),postal_code:form.postal_code.trim()||null});
     if(result.error) setError("Address could not be saved. Confirm the address table and row-level security policies are installed.");
     else {setForm(empty);setNotice("Delivery address saved.");await load();}
     setBusy(false);
   }
-  async function signOut(){await supabase.auth.signOut();router.push("/auth");router.refresh();}
+  async function signOut(){const supabase=createClient();await supabase.auth.signOut();router.push("/auth");router.refresh();}
 
   if(loading)return <p className="py-12 text-center text-sm text-slate-400">Loading account…</p>;
   if(!userId)return <section className="rounded-2xl border border-white/10 bg-[#0c1525] p-6"><h2 className="text-xl font-bold text-white">Sign in required</h2><p className="mt-2 text-sm text-slate-400">Sign in or register to save delivery addresses.</p><Link href="/auth" className="mt-5 inline-flex rounded-full bg-blue-500 px-5 py-3 text-sm font-bold text-white">Sign in / Register</Link></section>;
