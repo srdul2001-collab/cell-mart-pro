@@ -39,8 +39,9 @@ Open http://localhost:3000.
 ## Important security notes
 
 - The SQL schema enables RLS on customer and commerce tables.
-- Admin privileges are assigned by changing `profiles.role` from `customer` to `admin` in the Supabase dashboard using a trusted project owner account.
+- Admin privileges must be assigned only by a trusted project owner or an authenticated admin through a reviewed workflow. A database trigger blocks customers from changing their own role.
 - Never put the Supabase service-role key, PayHere secret, or OnePay secret in browser code or any `NEXT_PUBLIC_` variable.
+- Customers cannot insert orders or order items directly. A trusted server-side checkout flow must calculate prices and delivery fees, validate stock, and create order records atomically before checkout is enabled.
 - Payment success must only be recorded after a server-side provider signature/notification verification. Do not trust a success redirect in the browser.
 - This is the Phase 2 foundation, not yet a live store. Product management, cart persistence, order processing, shipping rates, payment callbacks and multilingual content are subsequent phases.
 
