@@ -140,6 +140,28 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Prevent customers from changing their own role. Admin promotion must be performed
+-- by a trusted project owner or an authenticated admin through a reviewed workflow.
+create or replace function public.prevent_customer_role_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if new.role is distinct from old.role
+     and (select auth.uid()) is not null
+     and not public.is_admin() then
+    raise exception 'Only an admin can change profile roles';
+  end if;
+  return new;
+end;
+$;
+
+create trigger protect_profile_role
+  before update of role on public.profiles
+  for each row execute procedure public.prevent_customer_role_change();
+
 -- Use this helper in policies. Only a trusted project owner should promote admins.
 create or replace function public.is_admin()
 returns boolean
@@ -203,8 +225,8 @@ with check (user_id = (select auth.uid()) or public.is_admin());
 
 create policy "Users view own orders"
 on public.orders for select using (user_id = (select auth.uid()) or public.is_admin());
-create policy "Users create own orders"
-on public.orders for insert with check (user_id = (select auth.uid()));
+-- Customers must not insert order totals directly. A trusted server-side checkout
+-- implementation must validate prices, delivery fees and stock before creating orders.
 create policy "Admins update orders"
 on public.orders for update using (public.is_admin()) with check (public.is_admin());
 
@@ -213,10 +235,7 @@ on public.order_items for select using (
   exists (select 1 from public.orders o where o.id = order_id and o.user_id = (select auth.uid()))
   or public.is_admin()
 );
-create policy "Users create own order items"
-on public.order_items for insert with check (
-  exists (select 1 from public.orders o where o.id = order_id and o.user_id = (select auth.uid()))
-);
+-- Customers must not insert order items directly; unit prices and totals are server-owned.
 
 create policy "Users view own payments"
 on public.payments for select using (
