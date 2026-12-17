@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, BatteryCharging, Check, Headphones, Menu, Search, ShieldCheck, Smartphone, Truck, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BatteryCharging, Check, Headphones, Menu, ShieldCheck, Smartphone, Truck, Zap } from "lucide-react";
 
 const highlights = [
   { icon: ShieldCheck, title: "Trusted quality", copy: "Carefully selected devices" },
@@ -25,13 +25,10 @@ export default function Home() {
             <a className="transition hover:text-white" href="#why-us">Why Cell Mart</a>
           </nav>
           <div className="flex items-center gap-3">
-            <button className="hidden rounded-full border border-white/15 p-2.5 text-slate-300 transition hover:border-blue-400 hover:text-white sm:block" aria-label="Search">
-              <Search size={18} />
-            </button>
             <a href="#shop" className="hidden rounded-full bg-blue-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-500/20 transition hover:bg-blue-400 sm:inline-flex">
               Explore store <ArrowUpRight className="ml-2" size={16} />
             </a>
-            <button className="rounded-lg border border-white/15 p-2 md:hidden" aria-label="Open menu"><Menu size={20}/></button>
+            <a href="#categories" className="rounded-lg border border-white/15 p-2 text-slate-200 transition hover:border-blue-400 md:hidden" aria-label="Browse categories"><Menu size={20}/></a>
           </div>
         </header>
 
