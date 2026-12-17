@@ -41,9 +41,10 @@ Open http://localhost:3000.
 - The SQL schema enables RLS on customer and commerce tables.
 - Admin privileges must be assigned only by a trusted project owner or an authenticated admin through a reviewed workflow. A database trigger blocks customers from changing their own role.
 - Never put the Supabase service-role key, PayHere secret, or OnePay secret in browser code or any `NEXT_PUBLIC_` variable.
-- Customers cannot insert orders or order items directly. A trusted server-side checkout flow must calculate prices and delivery fees, validate stock, and create order records atomically before checkout is enabled.
+- Customers cannot insert orders or order items directly. `POST /api/checkout` verifies the signed-in user and calls the restricted `create_order` database function. The function checks address ownership, reads current product prices, locks and validates inventory, decrements stock, and creates the order and line items in one transaction.
+- Standard islandwide delivery is currently configured as a flat LKR 450 per order. The checkout function calculates the fee and total server-side; client-supplied prices and delivery fees are ignored.
 - Payment success must only be recorded after a server-side provider signature/notification verification. Do not trust a success redirect in the browser.
-- This is the Phase 2 foundation, not yet a live store. Product management, cart persistence, order processing, shipping rates, payment callbacks and multilingual content are subsequent phases.
+- This remains a development foundation, not a live store. The checkout API and SQL function are committed on the `access-check-2026-12-17` branch only. They have not been applied to the live Supabase database, and the full checkout UI, authentication pages, admin product management, payment callbacks and multilingual content are still outstanding. Review and reconcile the SQL against the live database before applying it; do not rerun the initial schema wholesale on an existing project.
 
 ## Project structure
 
