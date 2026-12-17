@@ -317,10 +317,15 @@ begin
     raise exception 'A valid delivery address is required';
   end if;
 
-  if p_items is null
-     or jsonb_typeof(p_items) is distinct from 'array'
-     or jsonb_array_length(p_items) < 1
-     or jsonb_array_length(p_items) > 50 then
+  if p_items is null then
+    raise exception 'Cart must contain between 1 and 50 line items';
+  end if;
+
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Cart must contain between 1 and 50 line items';
+  end if;
+
+  if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 50 then
     raise exception 'Cart must contain between 1 and 50 line items';
   end if;
 
@@ -330,10 +335,197 @@ begin
     from jsonb_array_elements(p_items) as entry(item)
     where jsonb_typeof(entry.item) is distinct from 'object'
        or jsonb_typeof(entry.item -> 'product_id') is distinct from 'string'
-       or (entry.item ->> 'product_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-       or jsonb_typeof(entry.item -> 'quantity') is distinct from 'number'
-       or (entry.item ->> 'quantity') !~ '^[1-9][0-9]*$'
-       or (entry.item ->> 'quantity')::numeric > 1000
+       or (entry.item ->> 'product_id') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+
+  -- Lock all matching inventory rows in stable order to prevent overselling.
+  perform i.product_id
+  from public.inventory i
+  join (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested on requested.product_id = i.product_id
+  order by i.product_id
+  for update of i;
+
+  if exists (
+    with requested as (
+      select item.product_id, sum(item.quantity)::integer as quantity
+      from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+      group by item.product_id
+    )
+    select 1
+    from requested r
+    left join public.products p on p.id = r.product_id
+    left join public.inventory i on i.product_id = r.product_id
+    where p.id is null
+       or p.is_active is not true
+       or i.product_id is null
+       or i.quantity < r.quantity
+       or r.quantity > 1000
+  ) then
+    raise exception 'One or more products are unavailable or out of stock';
+  end if;
+
+  select coalesce(sum(p.price_lkr * requested.quantity), 0)::numeric(12,2)
+  into v_subtotal
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  join public.products p on p.id = requested.product_id;
+
+  v_order_number := 'CMP-' ||
+    to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS') || '-' ||
+    upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+
+  insert into public.orders (
+    order_number, user_id, address_id, subtotal_lkr,
+    delivery_fee_lkr, total_lkr, customer_note
+  )
+  values (
+    v_order_number, v_user_id, p_address_id, v_subtotal,
+    v_delivery_fee, v_subtotal + v_delivery_fee,
+    nullif(left(trim(coalesce(p_customer_note, '')), 500), '')
+  )
+  returning id into v_order_id;
+
+  insert into public.order_items (
+    order_id, product_id, product_name, unit_price_lkr, quantity, line_total_lkr
+  )
+  select
+    v_order_id, p.id, p.name, p.price_lkr, requested.quantity,
+    (p.price_lkr * requested.quantity)::numeric(12,2)
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  join public.products p on p.id = requested.product_id;
+
+  update public.inventory i
+  set quantity = i.quantity - requested.quantity,
+      updated_at = now()
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  where i.product_id = requested.product_id;
+
+  return jsonb_build_object(
+    'order_id', v_order_id,
+    'order_number', v_order_number,
+    'subtotal_lkr', v_subtotal,
+    'delivery_fee_lkr', v_delivery_fee,
+    'total_lkr', v_subtotal + v_delivery_fee
+  );
+end;
+$$;
+
+-- Authenticated users may place orders only through this validated RPC.
+revoke execute on function public.create_order(uuid, jsonb, text) from public, anon;
+grant execute on function public.create_order(uuid, jsonb, text) to authenticated;
+
+       or case
+            when jsonb_typeof(entry.item -> 'quantity') = 'number'
+             and (entry.item ->> 'quantity') ~ '^[1-9][0-9]*
+
+  -- Lock all matching inventory rows in stable order to prevent overselling.
+  perform i.product_id
+  from public.inventory i
+  join (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested on requested.product_id = i.product_id
+  order by i.product_id
+  for update of i;
+
+  if exists (
+    with requested as (
+      select item.product_id, sum(item.quantity)::integer as quantity
+      from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+      group by item.product_id
+    )
+    select 1
+    from requested r
+    left join public.products p on p.id = r.product_id
+    left join public.inventory i on i.product_id = r.product_id
+    where p.id is null
+       or p.is_active is not true
+       or i.product_id is null
+       or i.quantity < r.quantity
+       or r.quantity > 1000
+  ) then
+    raise exception 'One or more products are unavailable or out of stock';
+  end if;
+
+  select coalesce(sum(p.price_lkr * requested.quantity), 0)::numeric(12,2)
+  into v_subtotal
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  join public.products p on p.id = requested.product_id;
+
+  v_order_number := 'CMP-' ||
+    to_char(clock_timestamp(), 'YYYYMMDDHH24MISSMS') || '-' ||
+    upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6));
+
+  insert into public.orders (
+    order_number, user_id, address_id, subtotal_lkr,
+    delivery_fee_lkr, total_lkr, customer_note
+  )
+  values (
+    v_order_number, v_user_id, p_address_id, v_subtotal,
+    v_delivery_fee, v_subtotal + v_delivery_fee,
+    nullif(left(trim(coalesce(p_customer_note, '')), 500), '')
+  )
+  returning id into v_order_id;
+
+  insert into public.order_items (
+    order_id, product_id, product_name, unit_price_lkr, quantity, line_total_lkr
+  )
+  select
+    v_order_id, p.id, p.name, p.price_lkr, requested.quantity,
+    (p.price_lkr * requested.quantity)::numeric(12,2)
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  join public.products p on p.id = requested.product_id;
+
+  update public.inventory i
+  set quantity = i.quantity - requested.quantity,
+      updated_at = now()
+  from (
+    select item.product_id, sum(item.quantity)::integer as quantity
+    from jsonb_to_recordset(p_items) as item(product_id uuid, quantity integer)
+    group by item.product_id
+  ) requested
+  where i.product_id = requested.product_id;
+
+  return jsonb_build_object(
+    'order_id', v_order_id,
+    'order_number', v_order_number,
+    'subtotal_lkr', v_subtotal,
+    'delivery_fee_lkr', v_delivery_fee,
+    'total_lkr', v_subtotal + v_delivery_fee
+  );
+end;
+$$;
+
+-- Authenticated users may place orders only through this validated RPC.
+revoke execute on function public.create_order(uuid, jsonb, text) from public, anon;
+grant execute on function public.create_order(uuid, jsonb, text) to authenticated;
+
+            then (entry.item ->> 'quantity')::numeric > 1000
+            else true
+          end
   ) then
     raise exception 'Each cart item must have a valid product UUID and a quantity from 1 to 1000';
   end if;
