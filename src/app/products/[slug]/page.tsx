@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ShieldCheck, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import AddToCartButton from "@/components/add-to-cart-button";
+import CartLink from "@/components/cart-link";
 
 const formatLkr = (amount: number) =>
   new Intl.NumberFormat("en-LK", { style: "currency", currency: "LKR", maximumFractionDigits: 0 }).format(amount);
@@ -35,7 +36,7 @@ export default async function ProductDetailsPage({ params }: { params: Promise<{
       <div className="mx-auto max-w-6xl">
         <header className="flex min-h-20 items-center justify-between border-b border-white/10">
           <Link href="/" className="text-sm font-black tracking-tight text-white">CELL MART <span className="text-blue-400">PRO</span></Link>
-          <Link href="/products" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"><ArrowLeft size={15} /> All products</Link>
+          <div className="flex items-center gap-2"><CartLink /><Link href="/products" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"><ArrowLeft size={15} /> All products</Link></div>
         </header>
 
         <div className="grid gap-8 py-10 sm:py-16 lg:grid-cols-2 lg:gap-14">
