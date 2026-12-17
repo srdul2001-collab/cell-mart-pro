@@ -162,6 +162,15 @@ create trigger protect_profile_role
   before update of role on public.profiles
   for each row execute procedure public.prevent_customer_role_change();
 
+-- Trigger functions are invoked by PostgreSQL triggers, not exposed as client RPCs.
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.prevent_customer_role_change() from public, anon, authenticated;
+
+-- RLS policies call is_admin(), including policies used by anonymous catalogue reads.
+-- This helper returns only a boolean and must remain callable by anon/authenticated.
+revoke execute on function public.is_admin() from public;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- Use this helper in policies. Only a trusted project owner should promote admins.
 create or replace function public.is_admin()
 returns boolean
