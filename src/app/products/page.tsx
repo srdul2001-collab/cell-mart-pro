@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, PackageSearch } from "lucide-react";
 import ProductGrid from "@/components/product-grid";
+import CartLink from "@/components/cart-link";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
@@ -24,7 +25,7 @@ export default async function ProductsPage() {
       <div className="mx-auto max-w-7xl">
         <header className="flex min-h-20 items-center justify-between border-b border-white/10">
           <Link href="/" className="text-sm font-black tracking-tight text-white">CELL MART <span className="text-blue-400">PRO</span></Link>
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"><ArrowLeft size={15} /> Back home</Link>
+          <div className="flex items-center gap-2"><CartLink /><Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-300 hover:text-white"><ArrowLeft size={15} /> Back home</Link></div>
         </header>
 
         <section className="py-12 sm:py-16">
