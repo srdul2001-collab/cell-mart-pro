@@ -9,7 +9,10 @@ Premium black + blue technology storefront starter for a Sri Lankan mobile phone
 - Supabase browser/server client helpers
 - Supabase SQL schema for profiles, products, inventory, orders, payments and addresses
 - Row Level Security (RLS) policies and admin-role helper
-- Responsive black + blue starter homepage
+- Responsive black + blue storefront homepage
+- Supabase-backed active product catalogue with search and price sorting
+- Individual product detail pages with database-driven pricing and images
+- Persistent browser shopping cart with quantity controls and cart indicator
 - Environment variable template
 
 ## Requirements
@@ -39,10 +42,12 @@ Open http://localhost:3000.
 ## Important security notes
 
 - The SQL schema enables RLS on customer and commerce tables.
-- Admin privileges are assigned by changing `profiles.role` from `customer` to `admin` in the Supabase dashboard using a trusted project owner account.
+- Admin privileges must be assigned only by a trusted project owner or an authenticated admin through a reviewed workflow. A database trigger blocks customers from changing their own role.
 - Never put the Supabase service-role key, PayHere secret, or OnePay secret in browser code or any `NEXT_PUBLIC_` variable.
+- Customers cannot insert orders or order items directly. `POST /api/checkout` verifies the signed-in user and calls the restricted `create_order` database function. The function checks address ownership, reads current product prices, locks and validates inventory, decrements stock, and creates the order and line items in one transaction.
+- Standard islandwide delivery is currently configured as a flat LKR 450 per order. The checkout function calculates the fee and total server-side; client-supplied prices and delivery fees are ignored.
 - Payment success must only be recorded after a server-side provider signature/notification verification. Do not trust a success redirect in the browser.
-- This is the Phase 2 foundation, not yet a live store. Product management, cart persistence, order processing, shipping rates, payment callbacks and multilingual content are subsequent phases.
+- This remains a development foundation, not a live store. The product catalogue, product detail pages and persistent shopping cart are committed on the `access-check-2026-12-17` branch only. The checkout API and SQL function are also committed but have not been applied to the live Supabase database. Sign-in/sign-up pages, address management, checkout UI, admin product management, payment-provider callbacks, and Sinhala/Tamil content remain outstanding. The cart is a browser-side convenience and does not reserve stock; final stock and prices must be revalidated by the checkout RPC. Review and reconcile the SQL against the live database before applying it; do not rerun the initial schema wholesale on an existing project.
 
 ## Project structure
 
