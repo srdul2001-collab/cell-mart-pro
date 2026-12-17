@@ -16,6 +16,7 @@ import {
   Watch,
   Zap,
 } from "lucide-react";
+import CartLink from "@/components/cart-link";
 
 const categories = [
   { name: "Smartphones", detail: "Find your next phone", icon: Smartphone },
@@ -52,9 +53,9 @@ export default function Home() {
             <a className="transition hover:text-white" href="#benefits">Why shop with us</a>
           </nav>
 
-          <a href="/products" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-100 sm:px-5 sm:text-sm">
+          <div className="flex items-center gap-2"><CartLink /><a href="/products" className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-blue-100 sm:px-5 sm:text-sm">
             Explore store <ArrowUpRight size={16} />
-          </a>
+          </a></div>
           <a href="#categories" className="ml-2 rounded-lg border border-white/15 p-2 text-slate-200 md:hidden" aria-label="Browse categories">
             <Menu size={20} />
           </a>
