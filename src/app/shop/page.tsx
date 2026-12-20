@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Check, Search, ShoppingBag, SlidersHorizontal } from "lucide-react";
@@ -8,7 +8,14 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useCart } from "@/components/CartProvider";
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, formatLkr } from "@/lib/catalog";
+import {
+  FALLBACK_CATEGORIES,
+  FALLBACK_PRODUCTS,
+  formatLkr,
+  type CatalogCategory,
+  type CatalogProduct
+} from "@/lib/catalog";
+import { fetchCatalog } from "@/lib/supabase/catalog";
 
 type SortMode = "featured" | "price-asc" | "price-desc";
 
@@ -20,14 +27,28 @@ function ShopContent() {
   const { lang, t } = useLanguage();
   const { addItem } = useCart();
 
+  const [products, setProducts] = useState<CatalogProduct[]>(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState<CatalogCategory[]>(FALLBACK_CATEGORIES);
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState(initialCat);
   const [sort, setSort] = useState<SortMode>("featured");
   const [addedId, setAddedId] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    fetchCatalog().then((res) => {
+      if (!active) return;
+      setProducts(res.products);
+      setCategories(res.categories);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = FALLBACK_PRODUCTS.filter((p) => {
+    const list = products.filter((p) => {
       const matchCat = category === "all" || p.categorySlug === category;
       const matchQ =
         !q ||
@@ -41,9 +62,9 @@ function ShopContent() {
     if (sort === "price-asc") return [...list].sort((a, b) => a.priceLkr - b.priceLkr);
     if (sort === "price-desc") return [...list].sort((a, b) => b.priceLkr - a.priceLkr);
     return list;
-  }, [query, category, sort]);
+  }, [products, query, category, sort]);
 
-  function handleAdd(product: (typeof FALLBACK_PRODUCTS)[number]) {
+  function handleAdd(product: CatalogProduct) {
     addItem({
       id: product.id,
       slug: product.slug,
@@ -83,7 +104,7 @@ function ShopContent() {
           >
             {t.common.all}
           </button>
-          {FALLBACK_CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat.slug}
               type="button"

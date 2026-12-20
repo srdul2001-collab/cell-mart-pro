@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Box, ShieldAlert, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Box, PlusCircle, ShieldAlert, ShoppingBag, Users } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
@@ -15,13 +15,42 @@ interface ProductRow {
   is_active: boolean;
 }
 
+interface OrderRow {
+  id: string;
+  order_number: string;
+  status: string;
+  total_lkr: number;
+  created_at: string;
+}
+
+interface CategoryRow {
+  id: string;
+  slug: string;
+  name_en: string;
+}
+
+const ORDER_STATUSES = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
+
 export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [tab, setTab] = useState<"products" | "orders">("products");
   const [products, setProducts] = useState<ProductRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [categories, setCategories] = useState<CategoryRow[]>([]);
   const [orderCount, setOrderCount] = useState(0);
   const [customerCount, setCustomerCount] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [formMsg, setFormMsg] = useState<string | null>(null);
+
+  const [newName, setNewName] = useState("");
+  const [newBrand, setNewBrand] = useState("");
+  const [newPrice, setNewPrice] = useState("");
+  const [newStock, setNewStock] = useState("10");
+  const [newCategoryId, setNewCategoryId] = useState("");
+  const [newImage, setNewImage] = useState("/images/hero-phone.jpg");
+  const [newDesc, setNewDesc] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -52,16 +81,21 @@ export default function AdminPage() {
         }
 
         setIsAdmin(true);
-        const [prodRes, ordRes, profRes] = await Promise.all([
-          supabase.from("products").select("id, name, price_lkr, is_active").order("created_at", { ascending: false }).limit(25),
-          supabase.from("orders").select("id", { count: "exact", head: true }),
-          supabase.from("profiles").select("id", { count: "exact", head: true })
+        const [prodRes, ordRes, profRes, catRes] = await Promise.all([
+          supabase.from("products").select("id, name, price_lkr, is_active").order("created_at", { ascending: false }).limit(50),
+          supabase.from("orders").select("id, order_number, status, total_lkr, created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(25),
+          supabase.from("profiles").select("id", { count: "exact", head: true }),
+          supabase.from("categories").select("id, slug, name_en").order("name_en")
         ]);
 
         if (active) {
           setProducts((prodRes.data ?? []) as ProductRow[]);
+          setOrders((ordRes.data ?? []) as OrderRow[]);
           setOrderCount(ordRes.count ?? 0);
           setCustomerCount(profRes.count ?? 0);
+          const cats = (catRes.data ?? []) as CategoryRow[];
+          setCategories(cats);
+          if (cats[0]) setNewCategoryId(cats[0].id);
         }
       } catch (err) {
         setErrorMsg(err instanceof Error ? err.message : "Could not connect to Supabase.");
@@ -85,6 +119,69 @@ export default function AdminPage() {
       setProducts((prev) =>
         prev.map((p) => (p.id === row.id ? { ...p, is_active: !p.is_active } : p))
       );
+    }
+  }
+
+  async function updateOrderStatus(orderId: string, status: string) {
+    const supabase = createClient();
+    const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+    if (!error) {
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    }
+  }
+
+  async function createProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setFormMsg(null);
+    try {
+      const supabase = createClient();
+      const slug =
+        newName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") +
+        "-" +
+        Date.now().toString(36).slice(-4);
+
+      const { data: created, error } = await supabase
+        .from("products")
+        .insert({
+          category_id: newCategoryId || null,
+          name: newName.trim(),
+          slug,
+          brand: newBrand.trim() || null,
+          description_en: newDesc.trim() || null,
+          price_lkr: Number(newPrice),
+          is_active: true,
+          is_featured: false
+        })
+        .select("id, name, price_lkr, is_active")
+        .single();
+
+      if (error || !created) throw error || new Error("Failed to add product.");
+
+      await Promise.all([
+        supabase.from("inventory").insert({ product_id: created.id, quantity: Number(newStock) || 0 }),
+        supabase.from("product_images").insert({
+          product_id: created.id,
+          image_url: newImage.trim() || "/images/hero-phone.jpg",
+          alt_text: created.name,
+          sort_order: 0
+        })
+      ]);
+
+      setProducts((prev) => [created as ProductRow, ...prev]);
+      setNewName("");
+      setNewBrand("");
+      setNewPrice("");
+      setNewStock("10");
+      setNewDesc("");
+      setFormMsg("Product published successfully!");
+    } catch (err) {
+      setFormMsg(err instanceof Error ? err.message : "Could not create product.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -130,55 +227,193 @@ export default function AdminPage() {
               </div>
             </div>
 
-            <section className="glass-card mt-8 rounded-3xl p-6">
-              <h2 className="text-lg font-bold text-white">Inventory & Products</h2>
-              {products.length === 0 ? (
-                <p className="mt-4 text-sm text-slate-400">
-                  No products yet. Run <code className="text-blue-300">supabase/seed_sample.sql</code> in Supabase SQL Editor to populate starter items.
-                </p>
-              ) : (
-                <div className="mt-5 overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
-                      <tr>
-                        <th className="py-3 pr-4">Product</th>
-                        <th className="py-3 pr-4">Price</th>
-                        <th className="py-3 pr-4">Status</th>
-                        <th className="py-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/8">
-                      {products.map((row) => (
-                        <tr key={row.id}>
-                          <td className="py-3.5 pr-4 font-semibold text-white">{row.name}</td>
-                          <td className="py-3.5 pr-4 text-slate-300">{formatLkr(row.price_lkr)}</td>
-                          <td className="py-3.5 pr-4">
-                            <span
-                              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                                row.is_active
-                                  ? "bg-emerald-500/15 text-emerald-300"
-                                  : "bg-slate-500/15 text-slate-300"
-                              }`}
-                            >
-                              {row.is_active ? "Active" : "Hidden"}
-                            </span>
-                          </td>
-                          <td className="py-3.5 text-right">
-                            <button
-                              type="button"
-                              onClick={() => toggleActive(row)}
-                              className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                            >
-                              {row.is_active ? "Hide" : "Publish"}
-                            </button>
-                          </td>
+            <div className="mt-8 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setTab("products")}
+                className={`rounded-full px-5 py-2 text-xs font-bold transition ${
+                  tab === "products" ? "bg-blue-600 text-white" : "border border-white/12 text-slate-300"
+                }`}
+              >
+                Products & Stock
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab("orders")}
+                className={`rounded-full px-5 py-2 text-xs font-bold transition ${
+                  tab === "orders" ? "bg-blue-600 text-white" : "border border-white/12 text-slate-300"
+                }`}
+              >
+                Orders ({orderCount})
+              </button>
+            </div>
+
+            {tab === "products" ? (
+              <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_.9fr] lg:items-start">
+                <section className="glass-card rounded-3xl p-6">
+                  <h2 className="text-lg font-bold text-white">Inventory & Products</h2>
+                  {products.length === 0 ? (
+                    <p className="mt-4 text-sm text-slate-400">
+                      No products yet. Add one using the form or run <code className="text-blue-300">supabase/seed_sample.sql</code>.
+                    </p>
+                  ) : (
+                    <div className="mt-5 overflow-x-auto">
+                      <table className="w-full text-left text-sm">
+                        <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
+                          <tr>
+                            <th className="py-3 pr-4">Product</th>
+                            <th className="py-3 pr-4">Price</th>
+                            <th className="py-3 pr-4">Status</th>
+                            <th className="py-3 text-right">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/8">
+                          {products.map((row) => (
+                            <tr key={row.id}>
+                              <td className="py-3.5 pr-4 font-semibold text-white">{row.name}</td>
+                              <td className="py-3.5 pr-4 text-slate-300">{formatLkr(row.price_lkr)}</td>
+                              <td className="py-3.5 pr-4">
+                                <span
+                                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                                    row.is_active ? "bg-emerald-500/15 text-emerald-300" : "bg-slate-500/15 text-slate-300"
+                                  }`}
+                                >
+                                  {row.is_active ? "Active" : "Hidden"}
+                                </span>
+                              </td>
+                              <td className="py-3.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleActive(row)}
+                                  className="rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                                >
+                                  {row.is_active ? "Hide" : "Publish"}
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </section>
+
+                <form onSubmit={createProduct} className="glass-card rounded-3xl p-6">
+                  <h2 className="flex items-center gap-2 text-lg font-bold text-white">
+                    <PlusCircle size={18} className="text-blue-400" /> Add product
+                  </h2>
+                  <div className="mt-4 space-y-3">
+                    <input
+                      required
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="Product name"
+                      className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                    />
+                    <div className="grid grid-cols-2 gap-3">
+                      <input
+                        value={newBrand}
+                        onChange={(e) => setNewBrand(e.target.value)}
+                        placeholder="Brand"
+                        className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                      />
+                      <select
+                        value={newCategoryId}
+                        onChange={(e) => setNewCategoryId(e.target.value)}
+                        className="w-full rounded-2xl border border-white/12 bg-[#070d1a] px-3 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                      >
+                        <option value="">Category</option>
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.id}>{c.name_en}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <input
+                        required
+                        type="number"
+                        min="0"
+                        value={newPrice}
+                        onChange={(e) => setNewPrice(e.target.value)}
+                        placeholder="Price (LKR)"
+                        className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={newStock}
+                        onChange={(e) => setNewStock(e.target.value)}
+                        placeholder="Stock qty"
+                        className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                      />
+                    </div>
+                    <select
+                      value={newImage}
+                      onChange={(e) => setNewImage(e.target.value)}
+                      className="w-full rounded-2xl border border-white/12 bg-[#070d1a] px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                    >
+                      <option value="/images/hero-phone.jpg">Image: Smartphone</option>
+                      <option value="/images/tablet.jpg">Image: Tablet</option>
+                      <option value="/images/watch.jpg">Image: Smart Watch</option>
+                      <option value="/images/charger.jpg">Image: Fast Charger</option>
+                    </select>
+                    <textarea
+                      rows={3}
+                      value={newDesc}
+                      onChange={(e) => setNewDesc(e.target.value)}
+                      placeholder="Short description (English)"
+                      className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                    />
+                  </div>
+                  {formMsg && <p className="mt-3 text-xs text-blue-300">{formMsg}</p>}
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="mt-4 w-full rounded-full bg-blue-600 py-3 text-xs font-bold text-white hover:bg-blue-500 disabled:opacity-60"
+                  >
+                    {saving ? "Publishing..." : "Publish product"}
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <section className="glass-card mt-6 rounded-3xl p-6">
+                <h2 className="text-lg font-bold text-white">Recent Orders</h2>
+                {orders.length === 0 ? (
+                  <p className="mt-4 text-sm text-slate-400">No customer orders yet.</p>
+                ) : (
+                  <div className="mt-5 overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-white/10 text-xs uppercase tracking-wider text-slate-400">
+                        <tr>
+                          <th className="py-3 pr-4">Order #</th>
+                          <th className="py-3 pr-4">Total</th>
+                          <th className="py-3 pr-4">Status</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
+                      </thead>
+                      <tbody className="divide-y divide-white/8">
+                        {orders.map((ord) => (
+                          <tr key={ord.id}>
+                            <td className="py-3.5 pr-4 font-bold text-white">{ord.order_number}</td>
+                            <td className="py-3.5 pr-4 text-slate-300">{formatLkr(ord.total_lkr)}</td>
+                            <td className="py-3.5 pr-4">
+                              <select
+                                value={ord.status}
+                                onChange={(e) => updateOrderStatus(ord.id, e.target.value)}
+                                className="rounded-xl border border-white/15 bg-[#070d1a] px-3 py-1.5 text-xs font-semibold text-white"
+                              >
+                                {ORDER_STATUSES.map((s) => (
+                                  <option key={s} value={s}>{s}</option>
+                                ))}
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            )}
           </>
         )}
       </div>

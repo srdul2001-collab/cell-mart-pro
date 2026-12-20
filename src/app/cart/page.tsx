@@ -112,7 +112,7 @@ export default function CartPage() {
                 <span>{formatLkr(totalLkr)}</span>
               </div>
               <Link
-                href="/login?next=/account"
+                href="/checkout"
                 className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 py-3.5 text-sm font-bold text-white transition hover:bg-blue-500"
               >
                 Continue to checkout <ArrowRight size={16} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Check, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
@@ -8,15 +8,27 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useCart } from "@/components/CartProvider";
-import { FALLBACK_PRODUCTS, formatLkr } from "@/lib/catalog";
+import { FALLBACK_PRODUCTS, formatLkr, type CatalogProduct } from "@/lib/catalog";
+import { fetchProductBySlug } from "@/lib/supabase/catalog";
 
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
   const { lang, t } = useLanguage();
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const [product, setProduct] = useState<CatalogProduct | undefined>(() =>
+    FALLBACK_PRODUCTS.find((p) => p.slug === params.slug)
+  );
 
-  const product = FALLBACK_PRODUCTS.find((p) => p.slug === params.slug);
+  useEffect(() => {
+    let active = true;
+    fetchProductBySlug(params.slug).then((found) => {
+      if (active && found) setProduct(found);
+    });
+    return () => {
+      active = false;
+    };
+  }, [params.slug]);
 
   if (!product) {
     return (
