@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/components/LanguageProvider";
 
 export const metadata: Metadata = {
-  title: "Cell Mart Pro | Premium Mobile Store",
-  description: "Discover your next phone at Cell Mart Pro. Premium smartphones and accessories across Sri Lanka."
+  title: "Cell Mart Pro | Premium Mobile Store Sri Lanka",
+  description:
+    "Discover flagship smartphones, tablets, smart watches, and accessories at Cell Mart Pro. Islandwide delivery across Sri Lanka."
 };
 
 export default function RootLayout({
@@ -11,7 +13,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <LanguageProvider>{children}</LanguageProvider>
+      </body>
     </html>
   );
 }
