@@ -67,7 +67,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               i.id === newItem.id ? { ...i, quantity: Math.min(i.quantity + qty, 20) } : i
             );
           }
-          return [...prev, { ...newItem, quantity: Math.max(1, qty) }];
+          return [...prev, { ...newItem, quantity: Math.min(Math.max(1, qty), 20) }];
         });
       },
       updateQty(id, qty) {

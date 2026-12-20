@@ -216,6 +216,163 @@ a {
   pointer-events: none;
 }
 
+@keyframes skeletonShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes dashCardIn {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dashRowIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes dashPanelIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dashBarGrowX {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes dashBarGrowY {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes dashBannerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes liveDotPulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.65);
+  }
+}
+
+.dash-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.04) 25%,
+    rgba(72, 162, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.04) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.6s ease-in-out infinite;
+}
+
+.dash-card-in {
+  animation: dashCardIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-row-in {
+  animation: dashRowIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-panel-in {
+  animation: dashPanelIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-bar-x {
+  transform-origin: left center;
+  animation: dashBarGrowX 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-bar-y {
+  transform-origin: bottom center;
+  animation: dashBarGrowY 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-banner-in {
+  animation: dashBannerIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dash-live-ring {
+  animation: liveDotPulse 2.1s ease-in-out infinite;
+}
+
+.dash-kpi-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease,
+    box-shadow 0.32s ease;
+}
+
+.dash-kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 85% 15%,
+    rgba(56, 189, 248, 0.16),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.dash-kpi-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(72, 162, 255, 0.4);
+  box-shadow:
+    0 20px 45px rgba(0, 0, 0, 0.42),
+    0 0 32px rgba(37, 133, 255, 0.16);
+}
+
+.dash-kpi-card:hover::before {
+  opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up,
   .animate-fade-up-delay-1,
@@ -224,7 +381,19 @@ a {
   .animate-ring-pulse,
   .animate-badge-float,
   .animate-badge-float-slow,
-  .shimmer-overlay::after {
+  .shimmer-overlay::after,
+  .dash-skeleton,
+  .dash-card-in,
+  .dash-row-in,
+  .dash-panel-in,
+  .dash-bar-x,
+  .dash-bar-y,
+  .dash-banner-in,
+  .dash-live-ring {
     animation: none !important;
+  }
+
+  .dash-kpi-card {
+    transition: none !important;
   }
 }

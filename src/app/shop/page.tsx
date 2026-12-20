@@ -35,6 +35,14 @@ function ShopContent() {
   const [addedId, setAddedId] = useState<string | null>(null);
 
   useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setCategory(initialCat);
+  }, [initialCat]);
+
+  useEffect(() => {
     let active = true;
     fetchCatalog().then((res) => {
       if (!active) return;
@@ -150,9 +158,19 @@ function ShopContent() {
 
       {/* Product Grid */}
       {filtered.length === 0 ? (
-        <div className="glass-card mt-12 rounded-3xl p-12 text-center">
+        <div className="glass-card dash-card-in mt-12 rounded-3xl p-12 text-center">
           <p className="text-lg font-bold text-white">No matching devices found.</p>
           <p className="mt-2 text-sm text-slate-400">Try clearing your search or switching categories.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setQuery("");
+              setCategory("all");
+            }}
+            className="mt-6 rounded-full bg-blue-600 px-6 py-2.5 text-xs font-bold text-white transition hover:bg-blue-500"
+          >
+            Clear filters
+          </button>
         </div>
       ) : (
         <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

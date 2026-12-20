@@ -26,6 +26,7 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [authRequired, setAuthRequired] = useState(false);
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderNumber: string;
     totalLkr: number;
@@ -38,6 +39,7 @@ export default function CheckoutPage() {
     e.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
+    setAuthRequired(false);
 
     try {
       const res = await fetch("/api/orders", {
@@ -59,6 +61,9 @@ export default function CheckoutPage() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (res.status === 401) {
+          setAuthRequired(true);
+        }
         throw new Error(data.error || "Could not complete checkout.");
       }
 
@@ -254,9 +259,17 @@ export default function CheckoutPage() {
               </div>
 
               {errorMsg && (
-                <p className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
-                  {errorMsg}
-                </p>
+                <div className="dash-banner-in mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+                  <p>{errorMsg}</p>
+                  {authRequired && (
+                    <Link
+                      href="/login?next=/checkout"
+                      className="mt-2 inline-block rounded-full bg-blue-600 px-4 py-1.5 text-[11px] font-bold text-white transition hover:bg-blue-500"
+                    >
+                      Sign in to continue →
+                    </Link>
+                  )}
+                </div>
               )}
 
               <button

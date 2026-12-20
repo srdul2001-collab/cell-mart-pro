@@ -69,8 +69,9 @@ export default function CartPage() {
                       <span className="w-6 text-center text-sm font-bold">{item.quantity}</span>
                       <button
                         type="button"
+                        disabled={item.quantity >= 20}
                         onClick={() => updateQty(item.id, item.quantity + 1)}
-                        className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-slate-200 hover:bg-white/10"
+                        className="grid h-8 w-8 place-items-center rounded-full border border-white/15 text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label="Increase quantity"
                       >
                         <Plus size={14} />

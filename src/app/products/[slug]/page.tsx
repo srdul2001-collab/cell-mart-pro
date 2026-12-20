@@ -17,19 +17,48 @@ export default function ProductDetailPage() {
   const { lang, t } = useLanguage();
   const { addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const [loading, setLoading] = useState<boolean>(
+    () => !FALLBACK_PRODUCTS.some((p) => p.slug === params.slug)
+  );
   const [product, setProduct] = useState<CatalogProduct | undefined>(() =>
     FALLBACK_PRODUCTS.find((p) => p.slug === params.slug)
   );
 
   useEffect(() => {
     let active = true;
-    fetchProductBySlug(params.slug).then((found) => {
-      if (active && found) setProduct(found);
-    });
+    fetchProductBySlug(params.slug)
+      .then((found) => {
+        if (active && found) setProduct(found);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
   }, [params.slug]);
+
+  if (loading) {
+    return (
+      <main className="page-shell min-h-screen">
+        <Navbar />
+        <div className="mx-auto max-w-6xl px-5 pb-20 pt-28 sm:px-8 sm:pt-32">
+          <div className="dash-skeleton h-4 w-28 rounded-full" />
+          <div className="mt-6 grid gap-10 lg:grid-cols-2 lg:items-start">
+            <div className="dash-skeleton aspect-square w-full rounded-[2rem]" />
+            <div className="space-y-4 pt-2">
+              <div className="dash-skeleton h-3 w-36 rounded-full" />
+              <div className="dash-skeleton h-10 w-3/4 rounded-xl" />
+              <div className="dash-skeleton h-8 w-44 rounded-xl" />
+              <div className="dash-skeleton h-20 w-full rounded-2xl" />
+              <div className="dash-skeleton h-14 w-full rounded-full" />
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </main>
+    );
+  }
 
   if (!product) {
     return (

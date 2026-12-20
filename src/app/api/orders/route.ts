@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { calculateDeliveryFee } from "@/lib/delivery";
+import { calculateDeliveryFee, SRI_LANKA_DISTRICTS } from "@/lib/delivery";
 
 interface CheckoutItemInput {
   id: string;
-  name: string;
+  name?: string;
   quantity: number;
 }
 
@@ -23,6 +23,8 @@ interface CheckoutPayload {
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_PROVIDERS = new Set(["cash_on_delivery", "payhere", "onepay"]);
+const VALID_DISTRICTS = new Set<string>(SRI_LANKA_DISTRICTS);
+const MAX_QTY_PER_PRODUCT = 20;
 
 export async function POST(request: Request) {
   try {
@@ -35,44 +37,65 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please sign in to place an order." }, { status: 401 });
     }
 
-    const body = (await request.json()) as CheckoutPayload;
+    let body: CheckoutPayload;
+    try {
+      body = (await request.json()) as CheckoutPayload;
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON request body." }, { status: 400 });
+    }
 
     if (
+      !body ||
+      typeof body !== "object" ||
       !body.recipientName?.trim() ||
       !body.phone?.trim() ||
       !body.line1?.trim() ||
       !body.city?.trim() ||
       !body.district?.trim() ||
+      !VALID_DISTRICTS.has(body.district.trim()) ||
       !ALLOWED_PROVIDERS.has(body.paymentProvider) ||
       !Array.isArray(body.items) ||
-      body.items.length === 0
+      body.items.length === 0 ||
+      body.items.length > 50
     ) {
       return NextResponse.json({ error: "Missing or invalid checkout details." }, { status: 400 });
     }
 
+    const qtyByProduct = new Map<string, number>();
     for (const item of body.items) {
-      if (!Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) {
-        return NextResponse.json({ error: "Invalid item quantity." }, { status: 400 });
+      if (
+        !item ||
+        typeof item.id !== "string" ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity < 1 ||
+        item.quantity > MAX_QTY_PER_PRODUCT
+      ) {
+        return NextResponse.json({ error: "Invalid item or quantity." }, { status: 400 });
       }
+      if (!UUID_REGEX.test(item.id)) {
+        return NextResponse.json(
+          {
+            error:
+              "Sample preview items cannot be ordered yet. Run supabase/seed_sample.sql in Supabase SQL Editor to enable live orders."
+          },
+          { status: 400 }
+        );
+      }
+      const nextQty = (qtyByProduct.get(item.id) ?? 0) + item.quantity;
+      if (nextQty > MAX_QTY_PER_PRODUCT) {
+        return NextResponse.json(
+          { error: `Maximum quantity per item is ${MAX_QTY_PER_PRODUCT}.` },
+          { status: 400 }
+        );
+      }
+      qtyByProduct.set(item.id, nextQty);
     }
 
-    // Only accept UUID product IDs present in Supabase so prices are verified strictly server-side
-    const uuidIds = body.items.map((i) => i.id).filter((id) => UUID_REGEX.test(id));
-    if (uuidIds.length !== body.items.length) {
-      return NextResponse.json(
-        {
-          error:
-            "Sample preview items cannot be ordered yet. Run supabase/seed_sample.sql in Supabase SQL Editor to enable live orders."
-        },
-        { status: 400 }
-      );
-    }
-
-    const uniqueUuidIds = [...new Set(uuidIds)];
+    const uniqueUuidIds = [...qtyByProduct.keys()];
 
     const { data: dbProducts, error: prodErr } = await supabase
       .from("products")
-      .select("id, name, price_lkr, is_active")
+      .select("id, name, price_lkr, is_active, inventory(quantity)")
       .in("id", uniqueUuidIds)
       .eq("is_active", true);
 
@@ -83,24 +106,43 @@ export async function POST(request: Request) {
       );
     }
 
-    const priceMap = new Map(
-      dbProducts.map((p) => [p.id, { name: p.name, priceLkr: Number(p.price_lkr) }])
-    );
+    const lineItems: {
+      product_id: string;
+      product_name: string;
+      unit_price_lkr: number;
+      quantity: number;
+      line_total_lkr: number;
+    }[] = [];
 
-    const lineItems = body.items.map((item) => {
-      const product = priceMap.get(item.id)!;
-      const lineTotal = product.priceLkr * item.quantity;
-      return {
-        product_id: item.id,
-        product_name: product.name,
-        unit_price_lkr: product.priceLkr,
-        quantity: item.quantity,
-        line_total_lkr: lineTotal
-      };
-    });
+    for (const p of dbProducts) {
+      const requestedQty = qtyByProduct.get(p.id) ?? 0;
+      const inv = Array.isArray(p.inventory) ? p.inventory[0] : p.inventory;
+      const availableQty = inv?.quantity ?? 0;
+
+      if (availableQty < requestedQty) {
+        return NextResponse.json(
+          {
+            error:
+              availableQty <= 0
+                ? `${p.name} is currently out of stock.`
+                : `Only ${availableQty} unit(s) of ${p.name} are available.`
+          },
+          { status: 409 }
+        );
+      }
+
+      const unitPrice = Number(p.price_lkr);
+      lineItems.push({
+        product_id: p.id,
+        product_name: p.name,
+        unit_price_lkr: unitPrice,
+        quantity: requestedQty,
+        line_total_lkr: unitPrice * requestedQty
+      });
+    }
 
     const subtotalLkr = lineItems.reduce((sum, l) => sum + l.line_total_lkr, 0);
-    const deliveryFeeLkr = calculateDeliveryFee(body.district);
+    const deliveryFeeLkr = calculateDeliveryFee(body.district.trim());
     const totalLkr = subtotalLkr + deliveryFeeLkr;
 
     const { data: address, error: addrErr } = await supabase
