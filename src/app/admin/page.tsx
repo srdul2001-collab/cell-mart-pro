@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Box, PlusCircle, ShieldAlert, ShoppingBag, Users } from "lucide-react";
+import { ArrowLeft, Box, PlusCircle, ShieldAlert, ShoppingBag, Upload, Users } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { createClient } from "@/lib/supabase/client";
@@ -51,6 +51,7 @@ export default function AdminPage() {
   const [newImage, setNewImage] = useState("/images/hero-phone.jpg");
   const [newDesc, setNewDesc] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -127,6 +128,33 @@ export default function AdminPage() {
     const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
     if (!error) {
       setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    }
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingImg(true);
+    setFormMsg(null);
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const filePath = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await supabase.storage
+        .from("product-images")
+        .upload(filePath, file, { cacheControl: "3600", upsert: false });
+      if (error) throw error;
+      const { data } = supabase.storage.from("product-images").getPublicUrl(filePath);
+      setNewImage(data.publicUrl);
+      setFormMsg("Photo uploaded to Supabase Storage!");
+    } catch (err) {
+      setFormMsg(
+        err instanceof Error
+          ? err.message
+          : "Upload failed. Check product-images bucket & storage_policy.sql."
+      );
+    } finally {
+      setUploadingImg(false);
     }
   }
 
@@ -347,16 +375,34 @@ export default function AdminPage() {
                         className="w-full rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
                       />
                     </div>
-                    <select
-                      value={newImage}
-                      onChange={(e) => setNewImage(e.target.value)}
-                      className="w-full rounded-2xl border border-white/12 bg-[#070d1a] px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
-                    >
-                      <option value="/images/hero-phone.jpg">Image: Smartphone</option>
-                      <option value="/images/tablet.jpg">Image: Tablet</option>
-                      <option value="/images/watch.jpg">Image: Smart Watch</option>
-                      <option value="/images/charger.jpg">Image: Fast Charger</option>
-                    </select>
+                    <div className="space-y-2">
+                      <select
+                        value={newImage.startsWith("/images/") ? newImage : "custom"}
+                        onChange={(e) => {
+                          if (e.target.value !== "custom") setNewImage(e.target.value);
+                        }}
+                        className="w-full rounded-2xl border border-white/12 bg-[#070d1a] px-4 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none"
+                      >
+                        <option value="/images/hero-phone.jpg">Preset: Smartphone</option>
+                        <option value="/images/tablet.jpg">Preset: Tablet</option>
+                        <option value="/images/watch.jpg">Preset: Smart Watch</option>
+                        <option value="/images/charger.jpg">Preset: Fast Charger</option>
+                        {!newImage.startsWith("/images/") && (
+                          <option value="custom">Uploaded photo ready</option>
+                        )}
+                      </select>
+                      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-blue-400/40 bg-blue-500/5 px-4 py-2.5 text-xs font-semibold text-blue-300 transition hover:bg-blue-500/10">
+                        <Upload size={14} />
+                        {uploadingImg ? "Uploading photo..." : "Upload photo from phone"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          disabled={uploadingImg}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                     <textarea
                       rows={3}
                       value={newDesc}
