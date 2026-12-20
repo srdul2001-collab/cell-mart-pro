@@ -38,7 +38,9 @@ export async function POST(request: Request) {
     .digest("hex")
     .toUpperCase();
 
-  if (md5sig !== expectedSig) {
+  const sigBuf = Buffer.from(md5sig, "utf8");
+  const expectedBuf = Buffer.from(expectedSig, "utf8");
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
     return NextResponse.json({ error: "Signature verification failed." }, { status: 401 });
   }
 

@@ -111,29 +111,47 @@ export default function AdminPage() {
   }, []);
 
   async function toggleActive(row: ProductRow) {
+    setFormMsg(null);
     const supabase = createClient();
     const { error } = await supabase
       .from("products")
       .update({ is_active: !row.is_active })
       .eq("id", row.id);
-    if (!error) {
-      setProducts((prev) =>
-        prev.map((p) => (p.id === row.id ? { ...p, is_active: !p.is_active } : p))
-      );
+    if (error) {
+      setErrorMsg(error.message || "Could not update product status.");
+      return;
     }
+    setErrorMsg(null);
+    setProducts((prev) =>
+      prev.map((p) => (p.id === row.id ? { ...p, is_active: !p.is_active } : p))
+    );
   }
 
   async function updateOrderStatus(orderId: string, status: string) {
     const supabase = createClient();
     const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
-    if (!error) {
-      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    if (error) {
+      setErrorMsg(error.message || "Could not update order status.");
+      return;
     }
+    setErrorMsg(null);
+    setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, status } : o)));
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+    if (!allowedTypes.has(file.type)) {
+      setFormMsg("Please upload a JPG, PNG, WebP, or AVIF image.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormMsg("Image must be 5 MB or smaller.");
+      return;
+    }
+
     setUploadingImg(true);
     setFormMsg(null);
     try {
@@ -189,7 +207,7 @@ export default function AdminPage() {
 
       if (error || !created) throw error || new Error("Failed to add product.");
 
-      await Promise.all([
+      const [invRes, imgRes] = await Promise.all([
         supabase.from("inventory").insert({ product_id: created.id, quantity: Number(newStock) || 0 }),
         supabase.from("product_images").insert({
           product_id: created.id,
@@ -205,7 +223,11 @@ export default function AdminPage() {
       setNewPrice("");
       setNewStock("10");
       setNewDesc("");
-      setFormMsg("Product published successfully!");
+      if (invRes.error || imgRes.error) {
+        setFormMsg("Product created, but stock or image metadata could not be saved.");
+      } else {
+        setFormMsg("Product published successfully!");
+      }
     } catch (err) {
       setFormMsg(err instanceof Error ? err.message : "Could not create product.");
     } finally {
@@ -237,6 +259,18 @@ export default function AdminPage() {
           </div>
         ) : (
           <>
+            {errorMsg && (
+              <div className="mt-6 flex items-center justify-between rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+                <span>{errorMsg}</span>
+                <button
+                  type="button"
+                  onClick={() => setErrorMsg(null)}
+                  className="ml-4 font-bold text-rose-300 hover:text-white"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               <div className="glass-card rounded-3xl p-6">
                 <Box className="text-blue-400" size={20} />

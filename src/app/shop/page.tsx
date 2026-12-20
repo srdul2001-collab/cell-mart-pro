@@ -170,7 +170,7 @@ function ShopContent() {
                 <div className="flex flex-1 flex-col p-5">
                   <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                     <span>{product.brand}</span>
-                    <span className="text-emerald-400">
+                    <span className={product.stock > 0 ? "text-emerald-400" : "text-rose-400"}>
                       {product.stock > 0 ? t.common.inStock : t.common.outOfStock}
                     </span>
                   </div>
@@ -194,15 +194,20 @@ function ShopContent() {
                     </div>
                     <button
                       type="button"
+                      disabled={product.stock <= 0}
                       onClick={() => handleAdd(product)}
-                      className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold transition ${
+                      className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                         isAdded
                           ? "bg-emerald-600 text-white"
                           : "bg-blue-600 text-white hover:bg-blue-500"
                       }`}
                     >
                       {isAdded ? <Check size={15} /> : <ShoppingBag size={15} />}
-                      {isAdded ? t.common.added : t.common.addToCart}
+                      {product.stock <= 0
+                        ? t.common.outOfStock
+                        : isAdded
+                          ? t.common.added
+                          : t.common.addToCart}
                     </button>
                   </div>
                 </div>

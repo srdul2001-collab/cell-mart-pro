@@ -3,11 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Check, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, ShieldCheck, ShoppingBag, Truck } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useCart } from "@/components/CartProvider";
+import { buildWhatsAppOrderUrl } from "@/components/WhatsAppButton";
 import { FALLBACK_PRODUCTS, formatLkr, type CatalogProduct } from "@/lib/catalog";
 import { fetchProductBySlug } from "@/lib/supabase/catalog";
 
@@ -45,8 +46,11 @@ export default function ProductDetailPage() {
     );
   }
 
+  const inStock = product.stock > 0;
+  const whatsappOrderUrl = buildWhatsAppOrderUrl(product.name, product.priceLkr);
+
   function handleAdd() {
-    if (!product) return;
+    if (!product || product.stock <= 0) return;
     addItem({
       id: product.id,
       slug: product.slug,
@@ -92,8 +96,8 @@ export default function ProductDetailPage() {
               )}
             </div>
 
-            <p className="mt-2 text-xs font-semibold text-emerald-400">
-              {product.stock > 0 ? `${t.common.inStock} (${product.stock} available)` : t.common.outOfStock}
+            <p className={`mt-2 text-xs font-semibold ${inStock ? "text-emerald-400" : "text-rose-400"}`}>
+              {inStock ? `${t.common.inStock} (${product.stock} available)` : t.common.outOfStock}
             </p>
 
             <p className="mt-6 text-base leading-7 text-slate-300">
@@ -113,12 +117,13 @@ export default function ProductDetailPage() {
               <button
                 type="button"
                 onClick={handleAdd}
-                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold text-white transition ${
+                disabled={!inStock}
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-4 text-sm font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
                   added ? "bg-emerald-600" : "bg-blue-600 hover:bg-blue-500"
                 }`}
               >
                 {added ? <Check size={17} /> : <ShoppingBag size={17} />}
-                {added ? t.common.added : t.common.addToCart}
+                {!inStock ? t.common.outOfStock : added ? t.common.added : t.common.addToCart}
               </button>
               <Link
                 href="/cart"
@@ -126,6 +131,16 @@ export default function ProductDetailPage() {
               >
                 {t.nav.cart}
               </Link>
+              {whatsappOrderUrl && (
+                <a
+                  href={whatsappOrderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-6 py-3.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20"
+                >
+                  <MessageCircle size={16} /> Order / Inquire on WhatsApp
+                </a>
+              )}
             </div>
 
             <div className="mt-8 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2">

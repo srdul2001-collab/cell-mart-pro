@@ -11,22 +11,43 @@ import {
   ShoppingBag,
   Truck
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { HeroShowcase } from "@/components/HeroShowcase";
 import { useLanguage } from "@/components/LanguageProvider";
 import { useCart } from "@/components/CartProvider";
-import { FALLBACK_CATEGORIES, FALLBACK_PRODUCTS, formatLkr } from "@/lib/catalog";
+import {
+  FALLBACK_CATEGORIES,
+  FALLBACK_PRODUCTS,
+  formatLkr,
+  type CatalogCategory,
+  type CatalogProduct
+} from "@/lib/catalog";
+import { fetchCatalog } from "@/lib/supabase/catalog";
 
 const highlightIcons = [ShieldCheck, Truck, Headphones];
 
 export default function Home() {
   const { lang, t } = useLanguage();
   const { addItem } = useCart();
+  const [products, setProducts] = useState<CatalogProduct[]>(FALLBACK_PRODUCTS);
+  const [categories, setCategories] = useState<CatalogCategory[]>(FALLBACK_CATEGORIES);
   const [addedId, setAddedId] = useState<string | null>(null);
 
-  function handleAdd(product: (typeof FALLBACK_PRODUCTS)[number]) {
+  useEffect(() => {
+    let active = true;
+    fetchCatalog().then((res) => {
+      if (!active) return;
+      setProducts(res.products);
+      setCategories(res.categories);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleAdd(product: CatalogProduct) {
     addItem({
       id: product.id,
       slug: product.slug,
@@ -78,7 +99,7 @@ export default function Home() {
           </div>
 
           <div className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FALLBACK_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 href={`/shop?category=${cat.slug}`}
                 key={cat.slug}
@@ -123,7 +144,7 @@ export default function Home() {
           </div>
 
           <div className="mt-9 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {FALLBACK_PRODUCTS.map((product) => {
+            {products.slice(0, 8).map((product) => {
               const isAdded = addedId === product.id;
               return (
                 <article key={product.id} className="glass-card glass-card-hover flex flex-col overflow-hidden rounded-3xl">
@@ -155,13 +176,18 @@ export default function Home() {
                       </div>
                       <button
                         type="button"
+                        disabled={product.stock <= 0}
                         onClick={() => handleAdd(product)}
-                        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold transition ${
+                        className={`mt-4 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-50 ${
                           isAdded ? "bg-emerald-600 text-white" : "bg-blue-600 text-white hover:bg-blue-500"
                         }`}
                       >
                         {isAdded ? <Check size={14} /> : <ShoppingBag size={14} />}
-                        {isAdded ? t.common.added : t.common.addToCart}
+                        {product.stock <= 0
+                          ? t.common.outOfStock
+                          : isAdded
+                            ? t.common.added
+                            : t.common.addToCart}
                       </button>
                     </div>
                   </div>

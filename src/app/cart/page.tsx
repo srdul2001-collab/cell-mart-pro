@@ -6,12 +6,11 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { useCart } from "@/components/CartProvider";
 import { formatLkr } from "@/lib/catalog";
-
-const DELIVERY_FEE_LKR = 650;
+import { DELIVERY_FEE_COLOMBO_LKR, DELIVERY_FEE_OUTSTATION_LKR } from "@/lib/delivery";
 
 export default function CartPage() {
   const { items, subtotalLkr, updateQty, removeItem, clearCart } = useCart();
-  const totalLkr = items.length > 0 ? subtotalLkr + DELIVERY_FEE_LKR : 0;
+  const estimatedTotalLkr = items.length > 0 ? subtotalLkr + DELIVERY_FEE_COLOMBO_LKR : 0;
 
   return (
     <main className="page-shell min-h-screen">
@@ -104,12 +103,12 @@ export default function CartPage() {
                 </div>
                 <div className="flex justify-between text-slate-300">
                   <span>Islandwide delivery</span>
-                  <span>{formatLkr(DELIVERY_FEE_LKR)}</span>
+                  <span>{formatLkr(DELIVERY_FEE_COLOMBO_LKR)} – {formatLkr(DELIVERY_FEE_OUTSTATION_LKR)}</span>
                 </div>
               </div>
               <div className="mt-5 flex justify-between text-lg font-black text-white">
-                <span>Total</span>
-                <span>{formatLkr(totalLkr)}</span>
+                <span>Est. Total</span>
+                <span>{formatLkr(estimatedTotalLkr)}</span>
               </div>
               <Link
                 href="/checkout"
@@ -118,7 +117,7 @@ export default function CartPage() {
                 Continue to checkout <ArrowRight size={16} />
               </Link>
               <p className="mt-4 text-center text-[11px] leading-5 text-slate-400">
-                PayHere, OnePay & Cash on Delivery checkout integration will connect server-side in the payments phase.
+                Cash on Delivery available islandwide. Final delivery fee is calculated by district at checkout.
               </p>
             </aside>
           </div>

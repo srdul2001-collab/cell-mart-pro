@@ -22,6 +22,7 @@ interface CheckoutPayload {
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ALLOWED_PROVIDERS = new Set(["cash_on_delivery", "payhere", "onepay"]);
 
 export async function POST(request: Request) {
   try {
@@ -42,10 +43,11 @@ export async function POST(request: Request) {
       !body.line1?.trim() ||
       !body.city?.trim() ||
       !body.district?.trim() ||
+      !ALLOWED_PROVIDERS.has(body.paymentProvider) ||
       !Array.isArray(body.items) ||
       body.items.length === 0
     ) {
-      return NextResponse.json({ error: "Missing required checkout details." }, { status: 400 });
+      return NextResponse.json({ error: "Missing or invalid checkout details." }, { status: 400 });
     }
 
     for (const item of body.items) {
@@ -66,13 +68,15 @@ export async function POST(request: Request) {
       );
     }
 
+    const uniqueUuidIds = [...new Set(uuidIds)];
+
     const { data: dbProducts, error: prodErr } = await supabase
       .from("products")
       .select("id, name, price_lkr, is_active")
-      .in("id", uuidIds)
+      .in("id", uniqueUuidIds)
       .eq("is_active", true);
 
-    if (prodErr || !dbProducts || dbProducts.length !== uuidIds.length) {
+    if (prodErr || !dbProducts || dbProducts.length !== uniqueUuidIds.length) {
       return NextResponse.json(
         { error: "One or more products are unavailable." },
         { status: 400 }
