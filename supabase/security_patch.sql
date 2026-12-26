@@ -2,7 +2,7 @@
 -- Run in Supabase SQL Editor (safe to run multiple times).
 -- Prevents non-admin users from escalating their own role or modifying order totals.
 
--- 1) Block non-admins from changing profiles.role
+-- 1) Block non-admins from changing profiles.role (while allowing trusted Supabase Dashboard / SQL Editor / service_role)
 create or replace function public.prevent_role_escalation()
 returns trigger
 language plpgsql
@@ -10,7 +10,9 @@ security definer
 set search_path = ''
 as $$
 begin
-  if new.role is distinct from old.role and not public.is_admin() then
+  if new.role is distinct from old.role
+     and coalesce(auth.role(), '') in ('authenticated', 'anon')
+     and not public.is_admin() then
     raise exception 'Only admins can change user roles.';
   end if;
   new.updated_at := now();
